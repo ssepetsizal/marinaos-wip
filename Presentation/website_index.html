@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MarinaOS, marinalar için modern web sitesi, tekne sahibi PWA, ofis dashboard'u ve saha ekibi mobil akışlarını tek operasyon katmanında birleştirir.">
+  <title>MarinaOS | Dijital Marina Operasyon Sistemi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --ink: #18181b;
+      --muted: #71717a;
+      --soft: #a1a1aa;
+      --line: #e4e4e7;
+      --accent: #10b981;
+      --blue: #0a83c9;
+      --deep: #0f172a;
+      --shell: rgba(250, 250, 250, 0.82);
+      --shadow: 0 0 100px rgba(0, 0, 0, 0.02);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-weight: 400;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      overflow-wrap: break-word;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    button { font: inherit; }
+
+    .texture {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: repeating-linear-gradient(45deg, #000 0, #000 1px, transparent 0, transparent 50%);
+      background-size: 24px 24px;
+      opacity: 0.015;
+    }
+
+    .frame {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 90rem);
+      min-height: 100vh;
+      margin: 0 auto;
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      background: var(--shell);
+      backdrop-filter: blur(64px);
+      box-shadow: var(--shadow);
+    }
+
+    .corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .corner.tl { top: -1px; left: -1px; border-top: 1px solid var(--soft); border-left: 1px solid var(--soft); }
+    .corner.tr { top: -1px; right: -1px; border-top: 1px solid var(--soft); border-right: 1px solid var(--soft); }
+    .corner.bl { bottom: -1px; left: -1px; border-bottom: 1px solid var(--soft); border-left: 1px solid var(--soft); }
+    .corner.br { bottom: -1px; right: -1px; border-bottom: 1px solid var(--soft); border-right: 1px solid var(--soft); }
+
+    .site-header {
+      display: grid;
+      grid-template-columns: 3fr 6fr 3fr;
+      border-bottom: 1px solid var(--line);
+      background: rgba(250, 250, 250, 0.72);
+      backdrop-filter: blur(24px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-cell {
+      min-height: 80px;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+    }
+
+    .header-cell + .header-cell { border-left: 1px solid var(--line); }
+    .brand { gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--ink);
+    }
+
+    .nav {
+      width: 100%;
+      justify-content: center;
+      gap: 32px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav::-webkit-scrollbar { display: none; }
+
+    .nav a, .eyebrow, .meta-label {
+      font-size: 11px;
+      line-height: 16px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .nav a { color: var(--muted); white-space: nowrap; transition: color 150ms ease; }
+    .nav a:hover, .nav a.active { color: var(--ink); }
+
+    .header-actions {
+      justify-content: flex-end;
+      gap: 16px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      transition: transform 150ms ease, background 150ms ease, color 150ms ease, border-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .button:hover { transform: translateY(-1px); border-color: #d4d4d8; }
+    .button.dark { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+    .button.dark:hover { background: #27272a; }
+    .button.ghost { border-color: transparent; background: transparent; color: var(--muted); padding-inline: 0; }
+    .button.ghost:hover { color: var(--ink); transform: none; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(360px, 5fr);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-copy {
+      padding: clamp(48px, 8vw, 96px);
+      min-height: 710px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 48px;
+      color: var(--muted);
+      min-width: 0;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .status .eyebrow {
+      flex: 1 1 240px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .pulse {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .pulse::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--accent);
+      animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes ping {
+      75%, 100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    .hero h1 {
+      max-width: 760px;
+      font-size: clamp(56px, 8vw, 104px);
+      line-height: 0.9;
+      font-weight: 300;
+      letter-spacing: -0.05em;
+      margin-bottom: 40px;
+    }
+
+    .hero h1 strong, .section-title strong { font-weight: 500; }
+    .hero-lead {
+      width: 100%;
+      max-width: 580px;
+      color: var(--muted);
+      font-size: clamp(17px, 1.7vw, 21px);
+      line-height: 1.55;
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      margin-bottom: 40px;
+    }
+
+    .hero-lead strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+
+    .hero-media {
+      position: relative;
+      min-height: 620px;
+      border-left: 1px solid var(--line);
+      background: #f4f4f5;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .media-panel {
+      position: absolute;
+      inset: 16px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: #e7f7fb;
+    }
+
+    .media-panel img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.9;
+      filter: saturate(0.92) contrast(0.96);
+      mix-blend-mode: multiply;
+    }
+
+    .media-frame {
+      position: absolute;
+      inset: 24px;
+      border: 1px solid rgba(0,0,0,0.06);
+      pointer-events: none;
+    }
+
+    .float-card {
+      position: absolute;
+      left: 32px;
+      right: 32px;
+      bottom: 32px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .mini-card {
+      padding: 18px;
+      min-height: 128px;
+      border: 1px solid rgba(255,255,255,0.72);
+      background: rgba(255,255,255,0.76);
+      backdrop-filter: blur(24px);
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+      border-radius: 4px;
+    }
+
+    .mini-card.dark {
+      color: #fff;
+      border-color: rgba(255,255,255,0.12);
+      background: rgba(24,24,27,0.86);
+    }
+
+    .mini-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      display: block;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 300;
+      letter-spacing: -0.05em;
+    }
+
+    .muted { color: var(--muted); }
+    .soft { color: var(--soft); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .stat {
+      min-height: 156px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .stat + .stat { border-left: 1px solid var(--line); }
+    .stat strong {
+      font-size: clamp(32px, 4vw, 54px);
+      line-height: 1;
+      font-weight: 300;
+      letter-spacing: -0.05em;
+    }
+
+    .stat strong.languages {
+      font-size: clamp(28px, 3.3vw, 42px);
+      line-height: 0.98;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(280px, 4fr) minmax(0, 8fr);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .split-intro {
+      padding: clamp(40px, 5vw, 64px);
+      border-right: 1px solid var(--line);
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 48px;
+    }
+
+    .section-title {
+      max-width: 620px;
+      font-size: clamp(36px, 4vw, 56px);
+      line-height: 1.02;
+      font-weight: 300;
+      letter-spacing: -0.05em;
+      margin: 16px 0 24px;
+    }
+
+    .section-copy {
+      max-width: 440px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .layer-grid {
+      padding: clamp(40px, 5vw, 64px);
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .layer-card {
+      min-height: 260px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      background: #fbfbfb;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+    }
+
+    .layer-card:hover {
+      transform: translateY(-2px);
+      border-color: #d4d4d8;
+      background: #fff;
+    }
+
+    .icon-box {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .layer-card h3, .price-card h3, .step h3 {
+      font-size: 18px;
+      line-height: 1.25;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      margin: 20px 0 12px;
+    }
+
+    .layer-card p, .price-card p, .step p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 28px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: var(--surface);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .showcase {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .showcase-media {
+      min-height: 560px;
+      padding: 16px;
+      border-right: 1px solid var(--line);
+      background: #f4f4f5;
+    }
+
+    .showcase-image {
+      height: 100%;
+      min-height: 528px;
+      overflow: hidden;
+      border-radius: 4px;
+      position: relative;
+      background: #eef8ff;
+    }
+
+    .showcase-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.9);
+    }
+
+    .showcase-content {
+      padding: clamp(40px, 5vw, 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 24px;
+      background: #fafafa;
+    }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .step {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: rgba(255,255,255,0.82);
+    }
+
+    .step-number {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .step.featured .step-number {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .pricing {
+      padding: clamp(48px, 7vw, 96px) clamp(24px, 5vw, 64px);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .pricing-head {
+      max-width: 760px;
+      margin: 0 auto 48px;
+      text-align: center;
+    }
+
+    .pricing-head .section-title,
+    .pricing-head .section-copy {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .price-shell {
+      padding: 1px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.54), rgba(10,131,201,0.18), rgba(228,228,231,0.9));
+    }
+
+    .price-card {
+      min-height: 520px;
+      padding: 24px;
+      border-radius: 3px;
+      background: rgba(250,250,250,0.95);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .price-card.highlight {
+      background: #18181b;
+      color: #fff;
+    }
+
+    .price-card.highlight p, .price-card.highlight .price-note, .price-card.highlight li { color: #d4d4d8; }
+    .price-card.highlight .tag { color: #d4d4d8; background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+
+    .price {
+      margin: 28px 0 8px;
+      font-size: 42px;
+      line-height: 1;
+      font-weight: 300;
+      letter-spacing: -0.05em;
+    }
+
+    .price-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .features {
+      display: grid;
+      gap: 14px;
+      margin: 32px 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .features li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      color: #3f3f46;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .features svg { flex: 0 0 auto; margin-top: 2px; color: var(--accent); }
+    .price-card .button { margin-top: auto; width: 100%; }
+
+    .testimonial {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      border-bottom: 1px solid var(--line);
+      background: #fafafa;
+    }
+
+    .quote-art {
+      min-height: 440px;
+      padding: 16px;
+      border-right: 1px solid var(--line);
+      background: #f4f4f5;
+    }
+
+    .quote-art-inner {
+      height: 100%;
+      min-height: 408px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: #eef8ff;
+      isolation: isolate;
+    }
+
+    .quote-art-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.88;
+      filter: saturate(0.9) contrast(0.96);
+      transform-origin: 58% 42%;
+      animation: marinaSceneDrift 8s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+    }
+
+    .quote-art-inner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        linear-gradient(90deg, transparent 0 38%, rgba(16,185,129,0.16) 48%, transparent 58%),
+        repeating-linear-gradient(0deg, rgba(24,24,27,0.06) 0 1px, transparent 1px 42px),
+        repeating-linear-gradient(90deg, rgba(24,24,27,0.04) 0 1px, transparent 1px 42px);
+      mix-blend-mode: multiply;
+      opacity: 0.48;
+      transform: translateX(-42%);
+      animation: marinaScan 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      pointer-events: none;
+    }
+
+    .quote-art-inner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(to bottom, rgba(250,250,250,0.92), rgba(250,250,250,0.35) 38%, rgba(250,250,250,0.86));
+      pointer-events: none;
+    }
+
+    .quote-title {
+      position: absolute;
+      left: 32px;
+      right: 32px;
+      top: 32px;
+      z-index: 4;
+      color: var(--ink);
+    }
+
+    .quote-title .section-title {
+      margin: 0;
+    }
+
+    .quote-title .quote-image-title {
+      max-width: 360px;
+      font-size: clamp(22px, 2vw, 34px);
+      line-height: 1.02;
+    }
+
+    .quote-image-title {
+      display: grid;
+      gap: 2px;
+    }
+
+    .quote-image-title .title-line {
+      display: block;
+      opacity: 0;
+      transform: translateY(14px);
+      animation: titleReveal 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    .quote-image-title .title-line:nth-child(2) {
+      animation-delay: 180ms;
+    }
+
+    .operating-nodes {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .operating-nodes span {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 0 rgba(16,185,129,0.34);
+      opacity: 0;
+      animation: nodePulse 4.8s ease infinite;
+    }
+
+    .operating-nodes span:nth-child(1) { left: 34%; top: 58%; animation-delay: 380ms; }
+    .operating-nodes span:nth-child(2) { left: 57%; top: 42%; animation-delay: 720ms; }
+    .operating-nodes span:nth-child(3) { left: 72%; top: 64%; animation-delay: 1060ms; }
+
+    @keyframes marinaSceneDrift {
+      from { transform: scale(1.03) translate3d(-8px, 6px, 0); }
+      to { transform: scale(1.09) translate3d(10px, -8px, 0); }
+    }
+
+    @keyframes marinaScan {
+      0% { transform: translateX(-48%); opacity: 0; }
+      16% { opacity: 0.48; }
+      58% { opacity: 0.48; }
+      100% { transform: translateX(48%); opacity: 0; }
+    }
+
+    @keyframes titleReveal {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes nodePulse {
+      0%, 18% { opacity: 0; transform: scale(0.7); box-shadow: 0 0 0 0 rgba(16,185,129,0.34); }
+      26%, 72% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 12px rgba(16,185,129,0); }
+      100% { opacity: 0; transform: scale(0.7); box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+    }
+
+    .quote-panel {
+      padding: clamp(40px, 5vw, 64px);
+      display: grid;
+      align-content: center;
+      gap: 32px;
+    }
+
+    blockquote {
+      margin: 0;
+      padding: 0;
+      font-size: clamp(22px, 2.6vw, 34px);
+      line-height: 1.25;
+      font-weight: 300;
+      letter-spacing: -0.04em;
+    }
+
+    blockquote strong {
+      font-weight: 500;
+    }
+
+    .quote-detail {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+      max-width: 640px;
+    }
+
+    .cta {
+      position: relative;
+      padding: clamp(64px, 8vw, 112px) 24px;
+      background: #fff;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .cta::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(760px, 90vw);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(16,185,129,0.14), rgba(10,131,201,0.08) 42%, rgba(250,250,250,0));
+      filter: blur(24px);
+      pointer-events: none;
+    }
+
+    .cta-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .footer {
+      min-height: 88px;
+      padding: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      background: #fafafa;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    .chat {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+      z-index: 40;
+    }
+
+    .reveal {
+      opacity: 1;
+      transform: translateY(0);
+      animation: revealIn 700ms ease both;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes revealIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 1080px) {
+      .site-header, .hero, .split, .showcase, .testimonial { grid-template-columns: 1fr; }
+      .header-cell + .header-cell, .hero-media, .split-intro, .showcase-media, .quote-art { border-left: 0; border-right: 0; }
+      .header-cell { min-height: auto; border-bottom: 1px solid var(--line); }
+      .header-actions { justify-content: flex-start; }
+      .hero-copy { min-height: auto; }
+      .hero-media { min-height: 560px; border-top: 1px solid var(--line); }
+      .stats, .pricing-grid { grid-template-columns: repeat(2, 1fr); }
+      .pricing-grid .price-shell:last-child { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 720px) {
+      .frame { border-left: 0; border-right: 0; }
+      .header-cell { padding: 18px; }
+      .nav { justify-content: flex-start; gap: 22px; }
+      .hero-copy, .split-intro, .layer-grid, .showcase-content, .pricing, .quote-panel { padding: 40px 20px; }
+      .hero-copy { max-width: 100vw; overflow: hidden; }
+      .status { margin-bottom: 36px; align-items: flex-start; }
+      .status .eyebrow { flex: 0 1 32ch; }
+      .eyebrow { line-height: 1.45; }
+      .hero h1 { font-size: clamp(48px, 14vw, 68px); }
+      .hero-lead { font-size: 16px; max-width: 34ch; }
+      .hero-media { min-height: 520px; padding: 10px; }
+      .media-panel { inset: 10px; }
+      .float-card { left: 20px; right: 20px; bottom: 20px; grid-template-columns: 1fr; }
+      .stats, .layer-grid, .workflow, .pricing-grid { grid-template-columns: 1fr; }
+      .stat + .stat { border-left: 0; border-top: 1px solid var(--line); }
+      .pricing-grid .price-shell:last-child { grid-column: auto; }
+      .showcase-media, .quote-art { min-height: 420px; padding: 10px; }
+      .showcase-image, .quote-art-inner { min-height: 400px; }
+      .footer { align-items: flex-start; flex-direction: column; }
+      .chat { right: 16px; bottom: 16px; }
+    }
+  </style>
+</head>
+<body id="top">
+  <div class="texture"></div>
+
+  <main class="frame">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <header class="site-header">
+      <div class="header-cell brand">
+        <div class="brand-mark"><i data-lucide="waves" width="18" height="18"></i></div>
+        <span>MarinaOS</span>
+      </div>
+      <nav class="header-cell nav" aria-label="Ana menü">
+        <a class="active" href="#platform">Platform</a>
+        <a href="#akis">Akış</a>
+        <a href="#cozum">Çözüm</a>
+        <a href="#planlar">Planlar</a>
+        <a href="#iletisim">İletişim</a>
+      </nav>
+      <div class="header-cell header-actions">
+        <a class="button ghost" href="#cozum">Nasıl çalışır?</a>
+        <a class="button" href="#iletisim">Görüşme planla <i data-lucide="arrow-right" width="14" height="14"></i></a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="status reveal">
+          <span class="pulse"></span>
+          <span class="eyebrow">Marinalar için dijital operasyon sistemi</span>
+        </div>
+        <h1 class="reveal">Marinaların <strong>operasyon sistemi.</strong></h1>
+        <p class="hero-lead reveal"><strong>MarinaOS</strong>; rezervasyondan hizmet talebine, ofis koordinasyonundan saha görevlerine kadar marina deneyimini tek akışta toplar.<br>Misafir hızlı hizmet alır, ekip ne yapacağını bilir, yönetim operasyonu anlık görür.</p>
+        <div class="hero-actions reveal">
+          <a class="button dark" href="#planlar">Çözüm kapsamını incele <i data-lucide="arrow-right" width="16" height="16"></i></a>
+          <a class="button" href="#platform">Platformu keşfet</a>
+        </div>
+      </div>
+
+      <div class="hero-media">
+        <div class="media-panel">
+          <img src="0030ea51ac5d9d8b3d335bb5b5d58a8c.jpg" alt="Mobil MarinaOS uygulaması placeholder görseli">
+          <div class="media-frame"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="MarinaOS istatistikleri">
+      <div class="stat reveal">
+        <strong>360°</strong>
+        <span class="meta-label soft">Marina hizmet görünürlüğü</span>
+      </div>
+      <div class="stat reveal">
+        <strong>Tek panel</strong>
+        <span class="meta-label soft">Ofis ve saha kontrolü</span>
+      </div>
+      <div class="stat reveal">
+        <strong>24s</strong>
+        <span class="meta-label soft">Kesintisiz hizmet</span>
+      </div>
+      <div class="stat reveal">
+        <strong class="languages">TR/EN<br>DE/RU</strong>
+        <span class="meta-label soft">Misafir dilleri</span>
+      </div>
+    </section>
+
+    <section id="platform" class="split">
+      <div class="split-intro">
+        <div>
+          <span class="eyebrow muted">Platform katmanları</span>
+          <h2 class="section-title reveal">Her ekip için <strong>aynı operasyon gerçeği.</strong></h2>
+          <p class="section-copy reveal">Telefon, telsiz, kağıt ve ayrı ayrı takip edilen talepler yerine; misafir, ofis ve saha ekibini aynı akışın içinde buluşturan net bir sistem.</p>
+        </div>
+        <div class="tag-row">
+          <span class="tag">Rezervasyon</span>
+          <span class="tag">Canlı chat</span>
+          <span class="tag">Talep havuzu</span>
+          <span class="tag">Saha atama</span>
+        </div>
+      </div>
+
+      <div class="layer-grid">
+        <article class="layer-card reveal">
+          <div>
+            <div class="icon-box"><i data-lucide="monitor-smartphone" width="20" height="20"></i></div>
+            <h3>Modern marina web sitesi</h3>
+            <p>Marinanın vitrini, rezervasyon talebi, hizmet kataloğu, rehber bilgileri ve uygulama geçişleri tek premium ilk temas yüzeyinde toplanır.</p>
+          </div>
+          <div class="tag-row"><span class="tag">Desktop</span><span class="tag">Mobil</span><span class="tag">SEO içerik</span></div>
+        </article>
+
+        <article class="layer-card reveal">
+          <div>
+            <div class="icon-box"><i data-lucide="ship-wheel" width="20" height="20"></i></div>
+            <h3>Tekne sahibi PWA</h3>
+            <p>Slip isteği, palamar çağrısı, elektrik/su durumu, dalgıç talebi, concierge, chat, fatura ve online ödeme tek ekranda toplanır.</p>
+          </div>
+          <div class="tag-row"><span class="tag">3 tıkla hizmet</span><span class="tag">Belgeler</span><span class="tag">Bildirimler</span></div>
+        </article>
+
+        <article class="layer-card reveal">
+          <div>
+            <div class="icon-box"><i data-lucide="layout-dashboard" width="20" height="20"></i></div>
+            <h3>Marina ofis dashboard'u</h3>
+            <p>Giriş çıkış özeti, slip haritası, talep havuzu, mesajlar, kasa ve saha koordinasyonu ofisin tek kontrol paneline dönüşür.</p>
+          </div>
+          <div class="tag-row"><span class="tag">Talep atama</span><span class="tag">Günlük özet</span><span class="tag">Kasa</span></div>
+        </article>
+
+        <article class="layer-card reveal">
+          <div>
+            <div class="icon-box"><i data-lucide="hard-hat" width="20" height="20"></i></div>
+            <h3>Saha ekibi mobil akışı</h3>
+            <p>Marinero ve teknik ekip, telefonundan bugünkü görevleri görür; tamamlandı, fotoğraf, not ve sorun bildirimiyle ofise geri döner.</p>
+          </div>
+          <div class="tag-row"><span class="tag">Görev listesi</span><span class="tag">Push hissi</span><span class="tag">Foto/not</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="akis" class="showcase">
+      <div class="showcase-media">
+        <div class="showcase-image">
+          <img src="ea737c540c0cffdc4b417ffece7e3b3d.jpg" alt="Mobil marina uygulaması placeholder görseli">
+        </div>
+      </div>
+      <div class="showcase-content">
+        <span class="eyebrow muted">Misafirden sahaya tek akış</span>
+        <h2 class="section-title reveal">Bir hizmet talebi <strong>hiçbir yerde kaybolmaz.</strong></h2>
+        <p class="section-copy reveal">Tekne sahibi uygulamadan bağlama, teknik servis, dalgıç, yakıt veya concierge talebi açar. Ofis talebi görür, önceliklendirir ve sahaya atar. Saha ekibi işi tamamlar; not, fotoğraf ve ücret kalemi otomatik olarak kayıt altında kalır.</p>
+        <div class="workflow">
+          <article class="step reveal">
+            <div class="step-number">01</div>
+            <h3>Misafir ister</h3>
+            <p>Tekne sahibi ihtiyacını, zamanını ve notunu birkaç dokunuşla web aplikasyonu üzerinden gönderir.</p>
+          </article>
+          <article class="step featured reveal">
+            <div class="step-number">02</div>
+            <h3>Ofis yönetir</h3>
+            <p>Talepler tek havuzda toplanır, özel tasarlanmış dashboard üzerinden doğru kişiye atanır ve süreç izlenir.</p>
+          </article>
+          <article class="step reveal">
+            <div class="step-number">03</div>
+            <h3>Saha tamamlar</h3>
+            <p>Görev sahada kapanır; sonuç, not ve görseller ofise geri döner.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="cozum" class="testimonial">
+      <div class="quote-art">
+        <div class="quote-art-inner">
+          <img src="14664eeda47fd0adb167e2aa056ac0bd.jpg" alt="Liman ve lojistik izometrik placeholder görseli">
+          <div class="operating-nodes" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="quote-title">
+            <h2 class="section-title quote-image-title">
+              <span class="title-line">Web sitesi değil,</span>
+              <span class="title-line"><strong>işletim katmanı.</strong></span>
+            </h2>
+          </div>
+        </div>
+      </div>
+      <div class="quote-panel">
+        <blockquote class="reveal">"<strong>MarinaOS</strong>, marinayı yalnızca güzel bir web vitriniyle değil; misafir, ofis ve saha ekibini aynı hizmet akışında buluşturan dijital bir işletim katmanıyla modernleştirir."</blockquote>
+        <p class="quote-detail reveal">Tekne sahibi ne istediğini kolayca bildirir. Ofis talebi, mesajı, görevi ve ödeme bilgisini tek yerden takip eder. Saha ekibi telefonundan işi alır, tamamlar ve geri bildirim verir. Yönetim ise günün ritmini tahminle değil, canlı operasyon verisiyle okur.</p>
+      </div>
+    </section>
+
+    <section id="planlar" class="pricing">
+      <div class="pricing-head">
+        <span class="eyebrow muted">Kurulum modeli</span>
+        <h2 class="section-title reveal">Marinanızın ritmine göre başlayan, <strong>operasyonla birlikte büyüyen yapı.</strong></h2>
+        <p class="section-copy reveal" style="margin: 0 auto;">MarinaOS tek seferlik bir vitrin işi değil; web, uygulama, ofis ve saha süreçlerini adım adım tek sistemde olgunlaştıran bir hizmet modelidir.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-shell reveal">
+          <article class="price-card">
+            <span class="tag">Başlangıç</span>
+            <h3>Dijital marina vitrini</h3>
+            <p>Marinanın web sitesi, mobil görünümü ve temel hizmet anlatımı MarinaOS diliyle yeniden kurulur.</p>
+            <div class="price">Launch</div>
+            <div class="price-note">Marka, içerik ve ilk deneyim yüzeyleri için.</div>
+            <ul class="features">
+              <li><i data-lucide="check" width="16" height="16"></i> Premium marina web sitesi</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Marina web vitrini ve mobil görünüm</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Hizmet kataloğu ve marina rehberi</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Tekne sahibi uygulamasına geçiş kurgusu</li>
+            </ul>
+            <a class="button" href="#iletisim">Başlangıç kapsamı</a>
+          </article>
+        </div>
+
+        <div class="price-shell reveal">
+          <article class="price-card highlight">
+            <span class="tag">En güçlü kapsam</span>
+            <h3>Operasyon sistemi</h3>
+            <p>Tekne sahibi, ofis ve saha ekibi aynı canlı hizmet akışında birleşir.</p>
+            <div class="price">Core</div>
+            <div class="price-note">Gerçek kullanıcı, görev ve talep yönetimi için.</div>
+            <ul class="features">
+              <li><i data-lucide="check" width="16" height="16"></i> Kullanıcı hesapları ve roller</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Realtime chat ve bildirim altyapısı</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Talep, görev ve hizmet veritabanı</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Fatura, bakiye ve ödeme akışı kurgusu</li>
+            </ul>
+            <a class="button" href="#iletisim">Operasyonu planla</a>
+          </article>
+        </div>
+
+        <div class="price-shell reveal">
+          <article class="price-card">
+            <span class="tag">Sürekli gelişim</span>
+            <h3>Operasyon partnerliği</h3>
+            <p>Sistem canlıyken içerik, raporlama, yeni hizmetler ve entegrasyonlar düzenli olarak büyütülür.</p>
+            <div class="price">Care</div>
+            <div class="price-note">Bakım, destek ve yeni geliştirmeler için.</div>
+            <ul class="features">
+              <li><i data-lucide="check" width="16" height="16"></i> Bakım, izleme ve küçük iyileştirmeler</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Yeni hizmet katalogları ve içerikler</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Raporlama ve dashboard geliştirmeleri</li>
+              <li><i data-lucide="check" width="16" height="16"></i> Yeni modüller ve entegrasyon hazırlıkları</li>
+            </ul>
+            <a class="button" href="#iletisim">Partnerlik modeli</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="iletisim" class="cta">
+      <div class="cta-inner">
+        <span class="eyebrow muted">Sıradaki adım</span>
+        <h2 class="section-title reveal" style="margin-left:auto;margin-right:auto;">Marinanızın dijital operasyon katmanını birlikte kuralım.</h2>
+        <p class="section-copy reveal" style="margin:0 auto 32px;">Web vitrini, tekne sahibi uygulaması, ofis dashboard'u ve saha ekibi akışları aynı sistemde birleştiğinde hizmet daha hızlı, ekip koordinasyonu daha net, misafir deneyimi daha güçlü hale gelir.</p>
+        <div class="hero-actions" style="justify-content:center;">
+          <a class="button dark" href="mailto:hello@marinaos.app">Görüşme iste <i data-lucide="send" width="16" height="16"></i></a>
+          <a class="button" href="#top">Başa dön</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="brand" style="display:flex;">
+        <div class="brand-mark" style="width:24px;height:24px;"><i data-lucide="waves" width="14" height="14"></i></div>
+        <span>MarinaOS © 2026</span>
+      </div>
+      <div class="footer-links">
+        <a href="#platform">Platform</a>
+        <a href="#cozum">Çözüm</a>
+        <a href="#planlar">Planlar</a>
+      </div>
+    </footer>
+  </main>
+
+  <a class="chat" href="#iletisim" aria-label="İletişim">
+    <i data-lucide="message-circle" width="22" height="22"></i>
+  </a>
+
+  <script>
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.16 });
+
+    document.querySelectorAll(".reveal").forEach((el, index) => {
+      el.style.transitionDelay = `${Math.min(index % 4, 3) * 90}ms`;
+      observer.observe(el);
+    });
+  </script>
+</body>
+</html>
